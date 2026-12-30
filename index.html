@@ -3585,6 +3585,37 @@ button.gtile:active { transform: scale(.98); }
 
 })();
 </script>
+<script>
+(() => {
+  const TRACK_CONFIG = {
+    endpoint: 'https://rootson-games.andor-eduard1.workers.dev/api/track',
+    game: 'bounce-up',
+    key: '24cd3a59871ef60b',
+  };
 
+  const playerId = localStorage.getItem('ro_player') || (() => {
+    const id = 'p_' + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').slice(0, 16) : Math.random().toString(36).slice(2, 18));
+    localStorage.setItem('ro_player', id);
+    return id;
+  })();
+  const sessionId = 's_' + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').slice(0, 16) : Math.random().toString(36).slice(2, 18));
+
+  window.roTrack = function (events) {
+    return fetch(TRACK_CONFIG.endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        game: TRACK_CONFIG.game,
+        key: TRACK_CONFIG.key,
+        player: playerId,
+        session: sessionId,
+        events,
+      }),
+    }).catch(() => {});
+  };
+
+  roTrack([{ n: 'session_start' }]);
+})();
+</script>
 </body>
 </html>
