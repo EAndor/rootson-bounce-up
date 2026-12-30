@@ -3612,9 +3612,61 @@ button.gtile:active { transform: scale(.98); }
         events,
       }),
     }).catch(() => {});
-  };
+  }
 
   roTrack([{ n: 'session_start' }]);
+     (() => {
+    const queue = [];
+    let timer = null;
+    let lastRunKey = '';
+
+    const flush = (useBeacon = false) => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      if (!queue.length) return;
+      const batch = queue.splice(0, queue.length);
+
+      if (useBeacon && navigator.sendBeacon) {
+        const payload = JSON.stringify({
+          game: TRACK_CONFIG.game,
+          key: TRACK_CONFIG.key,
+          player: playerId,
+          session: sessionId,
+          events: batch,
+        });
+        const ok = navigator.sendBeacon(
+          TRACK_CONFIG.endpoint,
+          new Blob([payload], { type: 'application/json' })
+        );
+        if (ok) return;
+      }
+
+      window.roTrack(batch);
+    };
+
+    window.roEmit = (name, props = {}, { immediate = false } = {}) => {
+      if (!name) return;
+      const ev = { n: name, p: props, t: Date.now() };
+
+      if (name === 'run_start') {
+        const key = `${props.mode || ''}:${props.level ?? ''}:${Math.floor(ev.t / 400)}`;
+        if (key === lastRunKey) return;
+        lastRunKey = key;
+      }
+
+      queue.push(ev);
+      if (immediate || queue.length >= 10) return flush(false);
+      if (!timer) timer = setTimeout(() => flush(false), 2500);
+    };
+
+    window.addEventListener('pagehide', () => flush(true));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flush(true);
+    });
+  })();
+
 })();
 </script>
 </body>
